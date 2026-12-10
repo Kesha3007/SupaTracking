@@ -10,6 +10,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node core/test.cjs && node adapters/keycrm/test.cjs
+      - run: node core/test.cjs && node core/consent-test.cjs && node adapters/keycrm/test.cjs
       - run: php -l adapters/keycrm/marketing.php && php adapters/keycrm/test.php
       - run: php -l adapters/keycrm/attribution.php && php adapters/keycrm/attribution-test.php
