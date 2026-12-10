@@ -1,4 +1,4 @@
-/* SupaTracking 0.4.0 — browser attribution core, no network requests.
+/* SupaTracking 0.4.1 — browser attribution core, no network requests.
  * Call setConsent({analytics: true, ads: true/false}) from a verified CMP
  * on every page, including when consent changes. Default: off.
  * LocalStorage holds full history; a bounded first-party cookie mirrors key data.
@@ -13,7 +13,7 @@
     test_domains:['test.koloda.ua','localhost'], retention_days:180,
     session_minutes:30, max_history:50}, w.SupaTrackingConfig || {});
   if (!cfg.domains.includes(w.location.hostname)) return;
-  const VERSION='0.4.0', DAY=86400000, TTL=Math.min(180, Math.max(1, Number(cfg.retention_days) || 180))*DAY;
+  const VERSION='0.4.1', DAY=86400000, TTL=Math.min(180, Math.max(1, Number(cfg.retention_days) || 180))*DAY;
   const GAP=cfg.session_minutes*60000;
   const key='supa_tracking:v1:'+cfg.project_id+':'+cfg.site_id;
   const cookieKey='__Host-supa_tracking_'+encodeURIComponent(cfg.project_id)+'.'+encodeURIComponent(cfg.site_id);
