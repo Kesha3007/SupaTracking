@@ -55,6 +55,27 @@ function supatracking_attribution($input, string $project, string $site, bool $a
     foreach (['visits','pageviews'] as $key) {
         if (is_int($input[$key] ?? null)) $result[$key] = max(0, min(1000000, $input[$key]));
     }
+    $result += supatracking_map($input, ['ga_client_id','ga_session_id'], 150);
+    $result['visit_history'] = [];
+    foreach (array_slice(is_array($input['visit_history'] ?? null) ? $input['visit_history'] : [], -20) as $visit) {
+        if (!is_array($visit)) continue;
+        $id = supatracking_text($visit['session_id'] ?? null, 64);
+        $at = $visit['at'] ?? null;
+        if (!$id || !is_int($at) || $at < $now - $days * 86400000 || $at > $now + 300000) continue;
+        $path = supatracking_text($visit['landing'] ?? null, 200);
+        $result['visit_history'][] = ['session_id'=>$id,'at'=>$at,
+            'landing'=>$path && preg_match('~^/(?!/)[^?#]*$~u',$path) ? $path : ''];
+    }
+    $result['events'] = [];
+    $types = ['view_item','add_to_cart','begin_checkout','form_submit','order_accepted','phone_click','messenger_click'];
+    foreach (array_slice(is_array($input['events'] ?? null) ? $input['events'] : [], -20) as $event) {
+        if (!is_array($event) || !in_array($event['type'] ?? null, $types, true)) continue;
+        $at = $event['at'] ?? null;
+        if (!is_int($at) || $at < $now - $days * 86400000 || $at > $now + 300000) continue;
+        $path = supatracking_text($event['path'] ?? null, 200);
+        $result['events'][] = ['type'=>$event['type'],'at'=>$at,
+            'path'=>$path && preg_match('~^/(?!/)[^?#]*$~u', $path) ? $path : ''];
+    }
     if ($ads) $result += supatracking_map($input, ['fbp','fbc'], 500);
     return $result;
 }
