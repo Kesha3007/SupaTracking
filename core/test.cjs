@@ -41,4 +41,16 @@ let denied=open('/?utm_source=ig&utm_medium=paid_social&fbclid=TEST');assert.equ
 let q=grant(open('/?utm_source=google&utm_medium=cpc&gclid=TEST&'+new URLSearchParams({utm_campaign:'x'.repeat(500),utm_content:'y'.repeat(500),utm_term:'z'.repeat(500)})),true);assert.equal(q.current.utm.utm_content.length,500);assert.ok(jar("koloda.ua").has(cookieName));assert.ok(jar("koloda.ua").get(cookieName).length<=3600);assert.equal(JSON.parse(decodeURIComponent(jar("koloda.ua").get(cookieName))).cookie_partial,true);
 let noAds=open('/');grant(noAds,false);assert.ok(JSON.parse(decodeURIComponent(jar("koloda.ua").get(cookieName))).history.every(v=>Object.keys(v.click_ids).length===0));noAds.setConsent({analytics:false,ads:false});
 store.clear();let t=open('/?utm_source=google&utm_medium=cpc','','navigate','test.koloda.ua');t.startTest();assert.equal(t.snapshot().test_mode,true);let t2=open('/ru/','https://test.koloda.ua/','navigate','test.koloda.ua');assert.equal(t2.snapshot().test_mode,true);t2.stopTest();assert.equal(store.size,0);assert.equal(ses.size,0);
+store.clear(); jar('koloda.ua').clear();
+const cz=open('/','https://search.seznam.cz/?q=wood');
+assert.equal(grant(cz).current.source,'seznam');
+assert.equal(cz.recordEvent('phone_click','/contacts/'),true);
+assert.equal(cz.recordEvent('unrecognized'),false);
+assert.equal(cz.snapshot().events.at(-1).type,'phone_click');
+assert.equal(cz.snapshot().visit_history.length,1);
+let maps=grant(open('/','https://www.google.com/maps/place/x'));
+assert.equal(maps.current.channel,'google_maps');
+assert.equal(maps.visit_history.length,1);
+cz.setConsent({analytics:false,ads:false});
+assert.equal(cz.recordEvent('phone_click'),false);
 console.log('PASS: consent, Google click, UA/RU, reload, direct return, Meta unknown, Meta paid, organic, ads denial, revoke, 180-day expiry, AI, test isolation, cookie backup, recovery, partial consent, bounded size and revocation.');
