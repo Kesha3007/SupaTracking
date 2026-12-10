@@ -21,7 +21,7 @@ let e=grant(open('/?fbclid=TEST2','https://l.instagram.com/'));assert.equal(e.cu
 let f=grant(open('/?utm_source=ig&utm_medium=paid_social&utm_campaign=sale','https://l.instagram.com/'));assert.equal(f.current.channel,'meta_ads');assert.equal(f.current.source,'instagram');assert.equal(f.first.channel,'google_ads');
 let g=grant(open('/','https://www.google.com.ua/search?q=abc'));assert.equal(g.current.channel,'organic_search');assert.equal(g.current.source,'google');assert.equal(g.current.referrer,'www.google.com.ua');
 let h=open('/');grant(h,false);let k=h.snapshot();assert.equal(k.fbp,null);assert.ok(k.history.every(v=>Object.keys(v.click_ids).length===0));h.setConsent({analytics:false,ads:false});assert.equal(store.size,0);assert.equal(h.snapshot().visitor_id,undefined);assert.equal(jar("koloda.ua").has(cookieName),false);
-let j=grant(open('/?gclid=TEST'),false);assert.equal(j.current.channel,'google_ads');assert.equal(j.current.click_ids.gclid,undefined);assert.equal(j.fbc,null);
+let j=grant(open('/?gclid=TEST'),false);assert.equal(j.current.channel,'direct');assert.equal(j.current.click_ids.gclid,undefined);assert.equal(j.fbc,null);
 time+=181*86400000;let n=grant(open('/','https://chatgpt.com/'));assert.notEqual(n.visitor_id,j.visitor_id);assert.equal(n.current.channel,'ai');assert.equal(n.visits,1);
 assert.throws(()=>open('/').startTest(),/test domains/);
 // Recovery with local storage absent, and partial consent (analytics only).

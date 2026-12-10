@@ -1,4 +1,4 @@
-/* SupaTracking 0.2.0 — browser attribution core, no network requests.
+/* SupaTracking 0.3.0 — browser attribution core, no network requests.
  * Call setConsent({analytics: true, ads: true/false}) from a verified CMP
  * on every page, including when consent changes. Default: off.
  * LocalStorage holds full history; a bounded first-party cookie mirrors key data.
@@ -13,14 +13,14 @@
     test_domains:['test.koloda.ua','localhost'], retention_days:180,
     session_minutes:30, max_history:50}, w.SupaTrackingConfig || {});
   if (!cfg.domains.includes(w.location.hostname)) return;
-  const VERSION='0.2.0', DAY=86400000, TTL=cfg.retention_days*DAY;
+  const VERSION='0.3.0', DAY=86400000, TTL=Math.min(180, Math.max(1, Number(cfg.retention_days) || 180))*DAY;
   const GAP=cfg.session_minutes*60000;
   const key='supa_tracking:v1:'+cfg.project_id+':'+cfg.site_id;
   const cookieKey='__Host-supa_tracking_'+encodeURIComponent(cfg.project_id)+'.'+encodeURIComponent(cfg.site_id);
   const COOKIE_LIMIT=3600; // includes encoded value; leave space for name/attributes
 
   const UTMS=['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','utm_source_platform','utm_creative_format','utm_marketing_tactic'];
-  const ADS=['gclid','gbraid','wbraid','fbclid','msclkid','ttclid','dclid','ad_id','adset_id','campaign_id','placement'];
+  const ADS=[...new Set([...['gclid','gbraid','wbraid','fbclid','msclkid','ttclid','dclid','ad_id','adset_id','campaign_id','placement'],...(cfg.extra_click_ids || [])])];
   let consent={analytics:false,ads:false}, started=false, test=false, mem=null;
   let ga={};
   const now=()=>Date.now();
@@ -54,10 +54,12 @@
     if (/^(telegram|viber|whatsapp|sms)$/.test(s)||/^(messenger|messengers|sms)$/.test(m)||domain(r,'t.me')||domain(r,'whatsapp.com')) return result('messenger',s||r,m||'messenger',s?'tagged':'inferred');
     if (meta && (!s||/^(fb|ig|facebook|instagram|meta|msg|an|messenger|audience_network)$/.test(s))) {
       if (/^(organic|social|organic_social)$/.test(m)) return result('organic_social',plat,'organic_social','tagged');
+      if (!a.fbclid && !s) return result('social',plat,'social','inferred');
       return result('meta_unknown',plat,'unknown','inferred');
     }
+    if (['linkedin.com','tiktok.com','youtube.com','reddit.com','twitter.com','x.com','pinterest.com'].some(h=>domain(r,h))) return result('social',r,'social','inferred');
     if (m==='organic') return result('organic_search',s||r||'unknown','organic','tagged');
-    if (s||m) return result('tagged_other',s||'unknown',m||'unknown','tagged');
+    if (Object.keys(u).length) return result('tagged_other',s||'unknown',m||'unknown','tagged');
     if (a.ttclid) return result('tiktok_click','tiktok','unknown','inferred');
     if (/^maps\.google\./.test(r)) return result('google_maps','google','organic','inferred');
     if(isGoogle(r)) return result('organic_search','google','organic','inferred');
@@ -110,12 +112,12 @@
     return x;
   }
   function removeAds(x){if(!x)return;[x.first,x.last,x.last_non_direct,x.current,...x.history].forEach(v=>{if(v)v.click_ids={};});}
-  function newTouch(t){return Object.assign({touch_id:uuid(),session_id:uuid(),at:t,utm:copy(entry.utm),click_ids:consent.ads?copy(entry.ads):{},referrer:entry.referrer,landing:entry.landing},classify(entry));}
+  function newTouch(t){return Object.assign({touch_id:uuid(),session_id:uuid(),at:t,utm:copy(entry.utm),click_ids:consent.ads?copy(entry.ads):{},referrer:entry.referrer,landing:entry.landing},classify({...entry,ads:consent.ads ? entry.ads : {}}));}
   function begin(){
     const t=now();let x=prune(read(),t);
     if(!x)x={visitor_id:uuid(),first:null,last:null,last_non_direct:null,current:null,history:[],last_activity:t,visits:0,pageviews:0};
     if(!consent.ads)removeAds(x);
-    const freshEvidence=Object.keys(entry.utm).length||Object.keys(entry.ads).length||entry.referrer&&!internal(entry.referrer);
+    const freshEvidence=Object.keys(entry.utm).length||(consent.ads && Object.keys(entry.ads).length)||entry.referrer&&!internal(entry.referrer);
     const newSession=!x.current||t-x.last_activity>=GAP||(!internal(entry.referrer)&&freshEvidence&&nav!=='reload'&&nav!=='back_forward');
     if(newSession){const v=newTouch(t);x.current=v;x.last=v;if(!x.first)x.first=v;if(v.channel!=='direct')x.last_non_direct=v;x.history.push(v);x.history=x.history.slice(-cfg.max_history);x.visits++;}
     x.pageviews++;x.last_activity=t;write(x);started=true;
@@ -143,7 +145,7 @@
     return Object.assign(base,copy(x),{session_id:x.current&&x.current.session_id,first_visit_at:x.first&&new Date(x.first.at).toISOString(),last_visit_at:x.last&&new Date(x.last.at).toISOString(),ga_client_id:ga.client_id||null,ga_session_id:ga.session_id||null,lang:clean(d.documentElement&&d.documentElement.lang,20),fbp:consent.ads?cookie('_fbp'):null,fbc:consent.ads?cookie('_fbc'):null});
   }
   function setGaIds(ids){if(!consent.analytics||!ids)return;ga={client_id:clean(ids.client_id,150),session_id:clean(ids.session_id,150)};}
-  function status(){let hasLocal=false,hasCookie=false;if(consent.analytics){try{hasLocal=!!w.localStorage.getItem(key);}catch(_){}hasCookie=!!readCookie();}return {version:VERSION,project_id:cfg.project_id,site_id:cfg.site_id,consent:copy(consent),started,test_mode:test,retention_days:cfg.retention_days,storage:{local_storage:hasLocal,cookie:hasCookie,local_key:key,cookie_name:cookieKey}};}
+  function status(){let hasLocal=false,hasCookie=false;if(consent.analytics){try{hasLocal=!!w.localStorage.getItem(key);}catch(_){}hasCookie=!!readCookie();}return {version:VERSION,project_id:cfg.project_id,site_id:cfg.site_id,consent:copy(consent),started,test_mode:test,retention_days:TTL/DAY,storage:{local_storage:hasLocal,cookie:hasCookie,local_key:key,cookie_name:cookieKey}};}
   // Diagnostic current URL only. No persistence or advertising identifiers.
   function currentUrlUtm(){return getParams(UTMS);}
 

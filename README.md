@@ -4,7 +4,7 @@
 
 ## Статус
 
-Базовый снимок проекта: ядро 0.2.0 и адаптер KeyCRM 0.1.0, ранее подготовленные в ChatGPT. Это не production-ready релиз: автоматическая интеграция CMP, серверная интеграция KOLODA и сквозное тестирование не завершены. На KOLODA сбор UTM ранее наблюдался в браузере после ручного согласия; отправка в CRM не подтверждена. Исходники KOLODA недоступны текущему подключению GitHub (404 на 10.12.2026).
+Версия 0.3.0 сохраняет формат снимка schema_version 1. Добавлены переносимый checkout-адаптер, валидация снимка в PHP и маппинг одного касания в KeyCRM. Пилот KOLODA проверяется отдельной сборкой с эмуляцией KeyCRM и Telegram.
 
 ## Структура
 
@@ -24,6 +24,7 @@
 node core/test.cjs
 node adapters/keycrm/test.cjs
 php adapters/keycrm/test.php
+php adapters/keycrm/attribution-test.php
 php -l adapters/keycrm/marketing.php
 ```
 
