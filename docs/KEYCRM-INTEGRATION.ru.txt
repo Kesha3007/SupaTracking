@@ -1,0 +1,24 @@
+SupaTracking → KeyCRM: минимальный адаптер пяти UTM-полей.
+Не является готовым патчем KOLODA: исходники order.js/order.php/send.php недоступны.
+
+1. Подключить marketing.js после SupaTracking на тестовом сайте/в общей сборке.
+2. В существующем order.js перед отправкой JSON добавить к объекту заказа:
+   payload.marketing = window.SupaTrackingKeyCRM?.getMarketing() || {};
+   (payload — условное имя объекта, заменить фактическим.)
+3. В order.php подключить marketing.php и при обработке уже декодированного JSON:
+   $lead['marketing'] = supatracking_marketing($input['marketing'] ?? null);
+   (input, lead — условные имена; использовать настоящие, сохранить перед отправкой и повторной отправкой.)
+4. В send.php, после подготовки существующего payload, но до json_encode:
+   для POST /order:
+   $payload = supatracking_keycrm_order($payload, $lead['marketing'] ?? []);
+   для POST /pipelines/cards:
+   $payload = supatracking_keycrm_card($payload, $lead['marketing'] ?? []);
+   Подключить marketing.php через require_once по реальному пути.
+5. Не менять токен, source_id, товары, цены, телефон, Telegram, статусы и повторную отправку.
+6. Интегрировать реальное согласие CMP (на каждой странице и при изменении), до этого не публиковать как готовое решение. Пустая атрибуция не должна блокировать заказ. Не принимать test_mode как реальную атрибуцию.
+7. Сначала тест на staging с разрешённой аналитикой и метками. Проверить корзину и заявку без товаров (если используется воронка), переход между страницами, органику и отказ от согласия. Тестовые CRM-заказы пометить. Только после проверки выложить боевой патч.
+
+Модель: последний непрямой источник, иначе текущий. Если оригинальные UTM есть — передаём их, иначе source/medium из классификации. Пустые кампании/контент/терм не выдумываем. Расширенная история и рекламные идентификаторы не отправляются в CRM этим адаптером.
+
+Документация: https://help.keycrm.app/ru/keycrm-api/send-orders-via-api
+https://help.keycrm.app/ru/keycrm-api/kak-nastroit-skript-pieriedachi-zaiavok-v-key-crm-chieriez-api
